@@ -10,7 +10,8 @@ async function api(path,body){
 function cell(row,text,tag='td'){const el=document.createElement(tag);el.textContent=String(text??'—');row.append(el);return el;}
 function channelOptions(select,channels,current){select.replaceChildren();const empty=new Option('Select a channel','');select.add(empty);for(const c of channels)select.add(new Option(c.name,c.id));select.value=current||'';}
 function render(){
- $('login').hidden=true;$('workspace').hidden=false;$('logout').hidden=false;$('username').textContent=state.user.name;
+ $('members').hidden=true;$('login').hidden=true;$('workspace').hidden=false;$('logout').hidden=false;$('username').textContent=state.user.name;
+ document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab==='overview'));$('crumb').textContent='Staff overview';
  $('connection').textContent='Online';$('uptime').textContent=`Uptime: ${Math.floor(state.uptime/86400)}d ${Math.floor(state.uptime%86400/3600)}h ${Math.floor(state.uptime%3600/60)}m`;$('ping').textContent=state.ping>=0?state.ping+' ms':'Connecting';
  $('ticket-count').textContent=state.tickets.filter(t=>t.state==='open').length;
  const ratings=state.tickets.filter(t=>t.feedback);$('rating').textContent=ratings.length?(ratings.reduce((sum,t)=>sum+t.feedback,0)/ratings.length).toFixed(1)+' / 5':'No ratings';
@@ -27,7 +28,7 @@ function render(){
  channelOptions(f.welcomeChannel,state.channels.filter(c=>c.type!==4),s.welcome.channelId);channelOptions(f.ticketCategory,state.channels.filter(c=>c.type===4),s.tickets.categoryId);channelOptions(f.transcriptChannel,state.channels.filter(c=>c.type!==4),s.tickets.transcriptChannelId);
 }
 async function refresh(){state=await api('/api/state');render();}
-document.querySelectorAll('[data-tab]').forEach(button=>button.onclick=()=>{document.querySelectorAll('.page').forEach(p=>p.hidden=p.id!==button.dataset.tab);document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b===button));$('crumb').textContent=button.textContent;});
+document.querySelectorAll('[data-tab]').forEach(button=>button.onclick=()=>{const page=button.dataset.tab,isMember=page==='members';$('members').hidden=!isMember;$('login').hidden=isMember||!!state;$('workspace').hidden=isMember||!state;$('logout').hidden=isMember||!state;document.querySelectorAll('.page').forEach(p=>p.hidden=p.id!==page);document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b===button));$('crumb').textContent=button.textContent;});
 $('signin').onclick=async()=>{try{if(!config.apiBase)throw new Error('The secure backend has not been connected yet.');const verifier=base64(crypto.getRandomValues(new Uint8Array(32))),nonce=base64(crypto.getRandomValues(new Uint8Array(32)));sessionStorage.setItem('goober-oauth',JSON.stringify({verifier,state:nonce,created:Date.now()}));const challenge=base64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));location.href='https://discord.com/oauth2/authorize?'+new URLSearchParams({client_id:config.clientId,response_type:'code',redirect_uri:config.redirectUri,scope:'identify',state:nonce,code_challenge:challenge,code_challenge_method:'S256'});}catch(e){notify(e.message);}};
 $('logout').onclick=()=>{token=null;tokenUntil=0;sessionStorage.removeItem('goober-oauth');location.replace(config.redirectUri);};
 $('refresh').onclick=()=>refresh().catch(e=>notify(e.message));
