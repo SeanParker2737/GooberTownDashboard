@@ -11,6 +11,7 @@ function cell(row,text,tag='td'){const el=document.createElement(tag);el.textCon
 function channelOptions(select,channels,current){select.replaceChildren();const empty=new Option('Select a channel','');select.add(empty);for(const c of channels)select.add(new Option(c.name,c.id));select.value=current||'';}
 function render(){
  $('members').hidden=true;$('login').hidden=true;$('workspace').hidden=false;$('logout').hidden=false;$('username').textContent=state.user.name;
+ $('staff-tab').textContent='Staff overview';document.querySelectorAll('[data-staff]').forEach(b=>b.hidden=false);
  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab==='overview'));$('crumb').textContent='Staff overview';
  $('connection').textContent='Online';$('uptime').textContent=`Uptime: ${Math.floor(state.uptime/86400)}d ${Math.floor(state.uptime%86400/3600)}h ${Math.floor(state.uptime%3600/60)}m`;$('ping').textContent=state.ping>=0?state.ping+' ms':'Connecting';
  $('ticket-count').textContent=state.tickets.filter(t=>t.state==='open').length;
